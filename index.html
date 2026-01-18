@@ -4,8 +4,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/svg+xml"
-        href="https://res.cloudinary.com/dvowalll0/image/upload/v1768721396/Final_Logo_bcboan.svg">
     <title>Ledgerly | CFO Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
@@ -48,6 +46,7 @@
             /* Transitions */
             --sidebar-width: 260px;
             --sidebar-width-collapsed: 80px;
+            --right-panel-width: 380px;
             --trans-speed: 0.3s;
         }
 
@@ -72,82 +71,53 @@
             font-family: 'DM Serif Display', serif;
         }
 
-        /* --- LOADING SCREEN (PREMIUM TRANSITION) --- */
-        #loader-screen {
+        /* --- PREMIUM LOADING TRANSITION --- */
+        #app-loader {
             position: fixed;
             inset: 0;
-            background-color: var(--bg-canvas);
-            /* Solid background to hide app */
-            z-index: 100;
+            background-color: #FFFFFF;
+            /* Clean white slate for contrast */
+            z-index: 9999;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            /* Slide Up Transition with Custom Easing */
-            transition: transform 1.1s cubic-bezier(0.85, 0, 0.15, 1);
             will-change: transform;
+            /* Expo ease for that 'snappy' premium feel */
+            transition: transform 0.85s cubic-bezier(0.76, 0, 0.24, 1);
         }
 
-        /* The Class applied via JS to trigger exit */
-        #loader-screen.slide-out {
+        #app-loader.exit-view {
             transform: translateY(-100%);
         }
 
-        .loader-video {
-            width: 48px;
-            height: 48px;
-            object-fit: contain;
-        }
-
-        .loader-text {
-            margin-top: 16px;
-            font-size: 1.25rem;
-            font-weight: 700;
-            color: var(--text-primary);
-            letter-spacing: -0.02em;
-            opacity: 0;
-            animation: fadeUp 0.6s ease-out 0.2s forwards;
-        }
-
-        @keyframes fadeUp {
-            from {
-                opacity: 0;
-                transform: translateY(10px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        /* Layout Structure - Initial Hidden State */
+        /* Layout Structure & Entrance Animation */
         .app-shell {
             display: flex;
             height: 100vh;
             width: 100vw;
-            position: relative;
 
-            /* Start state: Scaled down, blurred, invisible */
+            /* Initial "Hidden" State */
             opacity: 0;
-            transform: scale(0.95) translateY(20px);
-            filter: blur(8px);
+            transform: scale(0.96) translateY(12px);
+            filter: blur(4px);
 
-            /* Transition for entering */
+            /* Complex staggered transition for depth */
             transition:
-                opacity 0.8s ease-out,
-                transform 1.2s cubic-bezier(0.165, 0.84, 0.44, 1),
-                filter 0.8s ease-out;
+                opacity 0.6s ease-out 0.2s,
+                transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s,
+                filter 0.6s ease-out 0.2s;
+
+            will-change: transform, opacity, filter;
         }
 
-        /* The Class applied via JS to trigger entry */
-        .app-shell.loaded {
+        .app-shell.active {
             opacity: 1;
             transform: scale(1) translateY(0);
             filter: blur(0);
         }
 
-        /* Sidebar Styling & Logic */
+        /* 1. Sidebar Styling */
         .sidebar {
             width: var(--sidebar-width);
             background: var(--surface-white);
@@ -155,12 +125,10 @@
             display: flex;
             flex-direction: column;
             padding: 24px;
-            /* Maintaining inner padding as requested */
-            z-index: 50;
-            transition: width var(--trans-speed) cubic-bezier(0.4, 0, 0.2, 1), padding var(--trans-speed) ease, transform var(--trans-speed) ease;
+            z-index: 30;
+            transition: width var(--trans-speed) cubic-bezier(0.4, 0, 0.2, 1);
             position: relative;
             flex-shrink: 0;
-            height: 100%;
         }
 
         .sidebar.collapsed {
@@ -168,7 +136,6 @@
             padding: 24px 12px;
         }
 
-        /* Hiding elements in collapsed state */
         .sidebar.collapsed .logo-text,
         .sidebar.collapsed .nav-text,
         .sidebar.collapsed .section-header,
@@ -185,30 +152,44 @@
 
         .sidebar.collapsed .logo-container {
             justify-content: center;
-            /* Removed padding reset here as we use utility classes now */
+            padding: 0;
             margin-bottom: 32px;
         }
 
         .sidebar.collapsed .user-profile {
             justify-content: center;
             padding: 8px;
+            background: transparent;
+            border: none;
         }
 
-        /* Main Content */
-        .main-content {
+        /* 2. Main Center Panel */
+        .center-panel {
             flex: 1;
             display: flex;
             flex-direction: column;
             overflow: hidden;
             position: relative;
-            width: 100%;
+            border-right: 1px solid var(--border-subtle);
+        }
+
+        /* 3. Right Action Panel */
+        .right-panel {
+            width: var(--right-panel-width);
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            overflow-y: auto;
+            border-left: 1px solid #fff;
+            transition: transform 0.3s ease;
         }
 
         .dashboard-scroll {
             padding: 32px 40px;
             overflow-y: auto;
             height: 100%;
-            width: 100%;
         }
 
         /* Components */
@@ -242,79 +223,93 @@
         .card {
             background: var(--surface-white);
             border: 1px solid var(--border-subtle);
-            border-radius: 20px;
+            border-radius: 24px;
             box-shadow: var(--shadow-soft);
             padding: 24px;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
         }
 
         .card:hover {
             box-shadow: var(--shadow-float);
-            border-color: #B0BBE0;
+            /* Removed the generic grey border-color to allow specific colors */
+            transform: translateY(-2px);
         }
 
-        .metric-value {
-            font-family: 'Outfit', sans-serif;
-            letter-spacing: -0.02em;
-        }
-
+        /* Glass Header (Center Panel) */
         .glass-header {
-            background: rgba(248, 249, 252, 0.8);
-            backdrop-filter: blur(8px);
+            background: rgba(248, 249, 252, 0.85);
+            backdrop-filter: blur(12px);
             border-bottom: 1px solid rgba(203, 213, 225, 0.4);
-            flex-shrink: 0;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 40px;
+            z-index: 20;
         }
 
         /* Chart Controls */
         .chart-control-btn {
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 700;
-            padding: 6px 12px;
-            border-radius: 8px;
+            padding: 4px 10px;
+            border-radius: 6px;
             cursor: pointer;
             transition: all 0.2s ease;
+            letter-spacing: 0.05em;
         }
 
         .chart-control-btn.active {
-            background-color: #F0F4FF;
-            color: #312E81;
-            border: 1px solid transparent;
+            background-color: #312E81;
+            color: white;
         }
 
         .chart-control-btn.inactive {
             color: #94A3B8;
-            background: transparent;
+            background: #F1F5F9;
         }
 
-        .chart-control-btn.inactive:hover {
-            color: #312E81;
-            background: #F8FAFC;
+        /* Right Panel Elements */
+        .action-btn {
+            background: white;
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
         }
 
-        /* Interactive Chart Tooltip */
-        #chart-tooltip {
-            pointer-events: none;
+        .action-btn:hover {
+            border-color: var(--brand-accent);
+            background: var(--brand-ice);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-soft);
         }
 
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 6px;
+        .transaction-item {
+            padding: 16px;
+            border-bottom: 1px solid rgba(203, 213, 225, 0.4);
+            transition: background 0.2s;
+            cursor: pointer;
         }
 
-        ::-webkit-scrollbar-track {
-            background: transparent;
+        .transaction-item:hover {
+            background: rgba(255, 255, 255, 0.8);
         }
 
-        ::-webkit-scrollbar-thumb {
-            background: #CBD5E1;
-            border-radius: 10px;
+        .transaction-item:last-child {
+            border-bottom: none;
         }
 
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94A3B8;
-        }
-
-        /* Collapse Toggle Button - Show on Hover */
+        /* Collapse Button */
         .collapse-btn {
             position: absolute;
             top: 28px;
@@ -331,125 +326,152 @@
             color: var(--text-secondary);
             font-size: 12px;
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-            z-index: 30;
-            transition: transform 0.3s, opacity 0.2s ease;
+            z-index: 40;
             opacity: 0;
-            /* Hidden by default */
+            transition: opacity 0.2s ease;
         }
 
         .sidebar:hover .collapse-btn {
             opacity: 1;
-            /* Show on sidebar hover */
         }
 
         .sidebar.collapsed .collapse-btn {
             transform: rotate(180deg);
         }
 
-        /* Smooth transition for path updates */
-        path {
-            transition: d 0.5s ease-in-out;
-        }
-
-        /* --- RESPONSIVE BREAKPOINTS --- */
-
-        /* Tablet & Mobile (Below 1024px) */
+        /* Mobile & Responsive Logic */
         @media (max-width: 1024px) {
-            .dashboard-scroll {
-                padding: 24px;
-            }
-        }
-
-        /* Mobile (Below 768px) */
-        @media (max-width: 768px) {
-            body {
-                overflow-y: auto;
-                /* Allow body scroll if needed */
-            }
-
             .app-shell {
-                overflow: hidden;
+                flex-direction: column;
+                overflow-y: auto;
+                height: auto;
             }
 
             .sidebar {
-                position: absolute;
-                height: 100%;
-                width: 280px;
-                /* Slightly wider for touch */
-                transform: translateX(-100%);
-                /* Hidden by default */
-                box-shadow: none;
+                width: 100%;
+                height: auto;
+                padding: 12px 16px;
                 border-right: none;
+                border-bottom: 1px solid var(--border-subtle);
+                flex-shrink: 0;
             }
 
-            .sidebar.mobile-open {
-                transform: translateX(0);
-                box-shadow: 20px 0 50px rgba(0, 0, 0, 0.2);
+            .sidebar.collapsed {
+                width: 100%;
             }
 
-            /* Hide collapse button on mobile, use overlay tap or header btn */
+            .sidebar .nav-item {
+                display: inline-flex;
+                margin-right: 8px;
+                width: auto;
+                flex-shrink: 0;
+            }
+
+            .sidebar nav {
+                display: flex;
+                overflow-x: auto;
+                padding-bottom: 4px;
+                gap: 4px;
+                scrollbar-width: none;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .sidebar nav::-webkit-scrollbar {
+                display: none;
+            }
+
+            .sidebar .logo-container {
+                margin-bottom: 16px;
+            }
+
             .collapse-btn {
                 display: none;
             }
 
-            .main-content {
+            /* Hide non-critical sidebar items on mobile to save space */
+            .sidebar .section-header {
+                display: none;
+            }
+
+            .sidebar .user-profile {
+                display: none;
+            }
+
+            .right-panel {
                 width: 100%;
+                border-left: none;
+                border-top: 1px solid var(--border-subtle);
+            }
+
+            .center-panel {
+                height: auto;
+                border-right: none;
+                overflow: visible;
+                flex-shrink: 0;
             }
 
             .dashboard-scroll {
-                padding: 16px;
-                /* Tighten padding */
+                overflow: visible;
+                padding: 24px;
             }
 
-            /* Reduced header padding on mobile */
+            body {
+                overflow: auto;
+                background-attachment: fixed;
+            }
+
+            /* Glass Header Mobile */
             .glass-header {
-                padding-left: 16px;
-                padding-right: 16px;
-            }
-
-            /* Responsive Overlay when sidebar is open */
-            #sidebar-overlay {
-                display: none;
-                position: absolute;
-                inset: 0;
-                background: rgba(30, 27, 75, 0.4);
-                backdrop-filter: blur(2px);
-                z-index: 40;
-                transition: opacity 0.3s;
-            }
-
-            #sidebar-overlay.active {
-                display: block;
+                padding: 0 24px;
+                min-height: 70px;
             }
         }
 
-        /* Small Mobile (Below 480px) */
-        @media (max-width: 480px) {
-            .serif.text-3xl {
-                font-size: 1.5rem;
-                /* Scale down h2 */
-                line-height: 1.2;
+        @media (max-width: 640px) {
+            .dashboard-scroll {
+                padding: 16px;
             }
 
-            .glass-header h1 {
-                font-size: 1.125rem;
+            .glass-header {
+                padding: 0 16px;
+                min-height: 64px;
             }
 
-            .metric-value.text-3xl {
-                font-size: 1.5rem;
+            .card {
+                padding: 16px;
             }
 
-            /* Stack header items if needed */
-            .header-date {
-                display: none;
-                /* Hide date on very small screens */
+            /* Compact Chart in Mobile */
+            .chart-control-btn {
+                padding: 4px 8px;
+                font-size: 10px;
             }
         }
 
-        /* Table Responsive Wrapper */
-        .table-container {
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
+        @media (max-width: 380px) {
+
+            /* Ultra small screens */
+            .sidebar nav {
+                margin-top: 0;
+            }
+
+            .sidebar .logo-text {
+                font-size: 1.1rem;
+            }
+
+            .nav-item {
+                padding: 8px 12px;
+                font-size: 13px;
+            }
+        }
+
+        /* Utility */
+        .metric-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
         }
     </style>
 </head>
@@ -457,218 +479,167 @@
 <body>
 
     <!-- LOADING SCREEN -->
-    <div id="loader-screen">
-        <!-- Muted, Playsinline for mobile support, Autoplay -->
-        <video id="brand-video" class="loader-video" muted playsinline autoplay>
+    <div id="app-loader">
+        <video id="loader-video" class="w-[48px] h-[48px] object-contain mb-4" muted playsinline>
             <source src="https://res.cloudinary.com/dvowalll0/video/upload/v1768727093/Brand_animation_L_mim5hn.mp4"
                 type="video/mp4">
-            Your browser does not support the video tag.
         </video>
-        <!-- ADDED BRAND DOT -->
-        <div class="loader-text">Ledgerly<span class="text-[#8B5CF6]">.</span></div>
+        <div class="font-bold text-3xl text-[#1E1B4B] tracking-tight" style="font-family: 'Outfit', sans-serif;">
+            Ledgerly<span class="text-[#8B5CF6]">.</span>
+        </div>
     </div>
 
     <div class="app-shell" id="app-shell">
 
-        <!-- Mobile Overlay -->
-        <div id="sidebar-overlay" onclick="toggleSidebar()"></div>
-
-        <!-- SIDEBAR -->
+        <!-- 1. LEFT NAVIGATION -->
         <aside class="sidebar" id="sidebar">
-            <!-- Toggle Button (Desktop Only) -->
-            <button class="collapse-btn" onclick="toggleSidebar()" aria-label="Toggle Sidebar">
-                <i class="fa-solid fa-chevron-left"></i>
-            </button>
+            <button class="collapse-btn" onclick="toggleSidebar()"><i class="fa-solid fa-chevron-left"></i></button>
 
-            <!-- Brand Logo -->
-            <!-- Removed px-2 to align flush with sidebar padding/nav background edge -->
-            <div class="flex items-center gap-3 mb-10 transition-all duration-300 logo-container">
+            <!-- Brand -->
+            <div class="flex items-center gap-3 mb-8 logo-container transition-all duration-300">
                 <img src="https://res.cloudinary.com/dvowalll0/image/upload/v1768721396/Final_Logo_bcboan.svg"
-                    alt="Ledgerly Logo" class="w-8 h-8 rounded-lg shadow-sm flex-shrink-0">
-                <div
-                    class="font-bold text-xl text-[#1E1B4B] tracking-tight logo-text whitespace-nowrap overflow-hidden transition-all duration-300">
-                    Ledgerly<span class="text-[#8B5CF6]">.</span></div>
+                    alt="Ledgerly" class="w-8 h-8 rounded-lg shadow-sm"
+                    onerror="this.src='https://placehold.co/32x32?text=L'">
+                <div class="font-bold text-xl text-[#1E1B4B] tracking-tight logo-text">Ledgerly<span
+                        class="text-[#8B5CF6]">.</span></div>
+                <!-- Mobile Only Profile Trigger (Visible on small screens if we hide the bottom profile) -->
+                <div class="lg:hidden ml-auto flex items-center gap-2">
+                    <div
+                        class="w-7 h-7 rounded-full bg-gradient-to-tr from-[#312E81] to-[#8B5CF6] flex items-center justify-center text-white text-[10px] font-bold">
+                        SG</div>
+                </div>
             </div>
 
-            <!-- Navigation -->
+            <!-- Nav -->
             <nav class="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar">
-                <div
-                    class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-4 px-4 section-header whitespace-nowrap">
-                    Menu</div>
+                <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3 px-4 section-header">Menu
+                </div>
+                <div class="nav-item active"><i class="fa-solid fa-layer-group w-5 text-center"></i><span
+                        class="nav-text">Dashboard</span></div>
+                <div class="nav-item"><i class="fa-solid fa-chart-pie w-5 text-center"></i><span class="nav-text">Cash
+                        Flow</span></div>
+                <div class="nav-item"><i class="fa-solid fa-file-invoice-dollar w-5 text-center"></i><span
+                        class="nav-text">Invoices</span></div>
+                <div class="nav-item"><i class="fa-solid fa-wallet w-5 text-center"></i><span
+                        class="nav-text">Banking</span></div>
 
-                <div class="nav-item active" title="Overview">
-                    <i class="fa-solid fa-layer-group w-5 text-center"></i>
-                    <span class="nav-text">Overview</span>
-                </div>
-                <div class="nav-item" title="Cash Flow">
-                    <i class="fa-solid fa-chart-pie w-5 text-center"></i>
-                    <span class="nav-text">Cash Flow</span>
-                </div>
-                <div class="nav-item" title="Transactions">
-                    <i class="fa-solid fa-file-invoice-dollar w-5 text-center"></i>
-                    <span class="nav-text">Transactions</span>
-                </div>
-                <div class="nav-item" title="Compliance">
-                    <i class="fa-solid fa-file-shield w-5 text-center"></i>
-                    <span class="nav-text">Compliance</span>
-                    <span
+                <div
+                    class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-6 mb-3 px-4 section-header">
+                    Risk & Ops</div>
+                <div class="nav-item"><i class="fa-solid fa-file-shield w-5 text-center"></i><span
+                        class="nav-text">Compliance</span><span
                         class="ml-auto bg-red-100 text-red-600 text-[10px] font-bold px-2 py-0.5 rounded-full compliance-badge">2</span>
                 </div>
-
-                <div
-                    class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-8 mb-4 px-4 section-header whitespace-nowrap">
-                    Settings</div>
-
-                <div class="nav-item" title="Team Access">
-                    <i class="fa-solid fa-users w-5 text-center"></i>
-                    <span class="nav-text">Team Access</span>
-                </div>
-                <div class="nav-item" title="Integrations">
-                    <i class="fa-solid fa-sliders w-5 text-center"></i>
-                    <span class="nav-text">Integrations</span>
-                </div>
+                <div class="nav-item"><i class="fa-solid fa-users w-5 text-center"></i><span
+                        class="nav-text">Team</span></div>
             </nav>
 
-            <!-- User Profile Mini -->
+            <!-- Profile -->
             <div
-                class="mt-auto flex items-center gap-3 p-3 bg-gray-50 rounded-xl border border-gray-100 user-profile transition-all duration-300">
+                class="mt-auto flex items-center gap-3 py-2 rounded-xl user-profile hover:bg-gray-50 transition-colors cursor-pointer lg:flex hidden">
                 <div
-                    class="w-8 h-8 rounded-full bg-gradient-to-tr from-[#312E81] to-[#8B5CF6] flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
-                    SG
-                </div>
-                <div class="flex-1 min-w-0 profile-text overflow-hidden transition-all duration-300">
-                    <div class="text-sm font-bold text-[#1E1B4B] truncate">Sarah Green</div>
-                    <div class="text-[10px] text-gray-500 truncate">CFO • Ledgerly<span class="text-[#8B5CF6]">.</span>
-                    </div>
-                </div>
+                    class="w-8 h-8 rounded-full bg-gradient-to-tr from-[#312E81] to-[#8B5CF6] flex items-center justify-center text-white text-xs font-bold">
+                    SG</div>
+                <div class="profile-text text-sm font-bold text-[#1E1B4B]">Sarah Green</div>
             </div>
         </aside>
 
-        <!-- MAIN AREA -->
-        <main class="main-content">
-
-            <!-- Top Header -->
-            <header class="glass-header h-16 flex items-center justify-between sticky top-0 z-30 px-4 sm:px-10">
-                <div class="flex items-center gap-4">
-                    <!-- Mobile Menu Button -->
-                    <button class="md:hidden text-gray-500 hover:text-[#312E81]" onclick="toggleSidebar()">
-                        <i class="fa-solid fa-bars text-xl"></i>
-                    </button>
-
-                    <h1 class="text-xl font-bold text-[#1E1B4B]">Dashboard</h1>
-                    <span class="h-4 w-px bg-gray-300 hidden sm:block"></span>
-                    <span id="current-date"
-                        class="text-sm text-gray-500 font-medium header-date hidden sm:block"></span>
+        <!-- 2. CENTER PANEL (Data Visualization) -->
+        <main class="center-panel">
+            <header class="glass-header">
+                <div>
+                    <h1 class="text-lg md:text-xl font-bold text-[#1E1B4B] serif">Overview</h1>
+                    <p class="text-[10px] md:text-xs text-gray-500 font-medium mt-0.5" id="current-date"></p>
                 </div>
-
-                <div class="flex items-center gap-4 sm:gap-6">
-                    <div class="relative">
+                <div class="flex items-center gap-3 md:gap-4">
+                    <div class="relative group">
                         <i
-                            class="fa-regular fa-bell text-gray-400 hover:text-[#312E81] cursor-pointer transition-colors"></i>
-                        <span class="absolute -top-1 -right-1 w-2 h-2 bg-[#8B5CF6] rounded-full"></span>
+                            class="fa-solid fa-magnifying-glass text-gray-400 group-hover:text-[#312E81] transition-colors"></i>
                     </div>
+                    <div class="h-6 md:h-8 w-px bg-gray-200 mx-1 md:mx-2"></div>
                     <button
-                        class="bg-[#312E81] hover:bg-[#262468] text-white text-sm font-semibold py-2 px-4 rounded-full shadow-lg shadow-indigo-100 transition-all flex items-center gap-2">
-                        <i class="fa-solid fa-plus text-xs"></i> <span class="hidden sm:inline">New Report</span>
+                        class="bg-[#1E1B4B] hover:bg-[#312E81] text-white text-xs font-bold py-2 px-3 md:py-2.5 md:px-5 rounded-full shadow-lg shadow-indigo-100 transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">Report</span>
                     </button>
                 </div>
             </header>
 
-            <!-- Scrollable Content -->
             <div class="dashboard-scroll">
 
-                <!-- 1. HERO GREETING & SUMMARY -->
-                <div class="mb-8 flex flex-col sm:flex-row justify-between sm:items-end gap-4">
-                    <div>
-                        <h2 class="serif text-3xl text-[#1E1B4B] mb-2">Hello, Sarah!</h2>
-                        <p class="text-gray-500 text-sm max-w-lg">
-                            <span class="font-bold text-[#1E1B4B]">Your Financial Health <span
-                                    class="text-[#34D399]">Excellent</span>.</span> All systems operational.
-                            Reconciliation is at 99.9% accuracy with 2 pending compliance alerts requiring attention.
-                        </p>
-                    </div>
+                <!-- Greeting -->
+                <div class="mb-6 md:mb-8">
+                    <h2 class="serif text-2xl md:text-3xl text-[#1E1B4B] leading-tight">Welcome back, Sarah!</h2>
+                    <p class="text-gray-500 text-sm mt-2 max-w-2xl"><span class="text-[#10B981] font-bold">Your
+                            financial health is excellent.</span> Liquidity is up 12.4% vs last month. You have 2
+                        compliance items pending review.</p>
                 </div>
 
-                <!-- 2. KEY METRICS GRID -->
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <!-- Bento Grid Layout -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 mb-8">
 
-                    <!-- Metric 1: Liquidity -->
-                    <div class="card relative overflow-hidden group">
-                        <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                            <i class="fa-solid fa-landmark text-6xl text-[#312E81]"></i>
-                        </div>
-                        <div class="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">Total Liquidity
-                        </div>
-                        <div class="metric-value text-3xl font-bold text-[#1E1B4B] mb-2">$4.28M</div>
-                        <div class="flex items-center gap-2 relative z-10">
-                            <span
-                                class="bg-green-50 text-[#10B981] text-xs font-bold px-2 py-0.5 rounded-md border border-green-100 flex items-center gap-1">
-                                <i class="fa-solid fa-arrow-up text-[10px]"></i> 12.4%
-                            </span>
-                            <span class="text-xs text-gray-400">vs last month</span>
-                        </div>
-                    </div>
-
-                    <!-- Metric 2: Run Rate -->
-                    <div class="card relative overflow-hidden group">
-                        <div
-                            class="absolute top-0 right-0 p-4 opacity-[0.07] group-hover:opacity-[0.15] transition-opacity">
-                            <i class="fa-solid fa-fire-flame-curved text-6xl text-[#312E81]"></i>
-                        </div>
-                        <div class="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">Monthly Burn
-                        </div>
-                        <div class="metric-value text-3xl font-bold text-[#1E1B4B] mb-2">$142k</div>
-                        <div class="flex items-center gap-2 relative z-10">
-                            <span
-                                class="bg-red-50 text-red-500 text-xs font-bold px-2 py-0.5 rounded-md border border-red-100 flex items-center gap-1">
-                                <i class="fa-solid fa-arrow-up text-[10px]"></i> 2.1%
-                            </span>
-                            <span class="text-xs text-gray-400">vs last month</span>
-                        </div>
-                    </div>
-
-                    <!-- Metric 3: Reconciliation -->
+                    <!-- Main KPI: Liquidity (Spans 2 cols, 1 row) -->
+                    <!-- Removed hover:bg-indigo-50/50, kept border hover -->
                     <div
-                        class="card bg-[#312E81] text-white border-none shadow-lg shadow-indigo-200 relative overflow-hidden group">
-                        <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                            <i class="fa-solid fa-scale-balanced text-6xl text-white"></i>
+                        class="card md:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between group relative overflow-hidden hover:border-indigo-200">
+                        <div class="z-10 relative">
+                            <div class="metric-label mb-2"><i class="fa-solid fa-landmark mr-1"></i> Total Liquidity
+                            </div>
+                            <!-- Responsive Font Size -->
+                            <div
+                                class="text-4xl sm:text-4xl md:text-5xl font-bold text-[#1E1B4B] tracking-tight mb-2 serif">
+                                $4.28M</div>
+                            <div class="flex items-center gap-3">
+                                <span
+                                    class="bg-green-50 text-[#10B981] text-xs font-bold px-2 py-1 rounded-md border border-green-100 flex items-center gap-1">
+                                    <i class="fa-solid fa-arrow-trend-up"></i> 12.4%
+                                </span>
+                                <span class="text-xs text-gray-400">vs $3.81M last month</span>
+                            </div>
                         </div>
-                        <div class="flex items-center gap-2 mb-1 relative z-10">
-                            <div class="text-[11px] font-bold opacity-70 uppercase tracking-widest">Reconciliation</div>
-                            <i class="fa-solid fa-check-circle text-[#34D399]"></i>
-                        </div>
-                        <div class="metric-value text-3xl font-bold mb-3 relative z-10">99.9%</div>
-
-                        <!-- Progress Bar -->
-                        <div class="w-full bg-white/20 rounded-full h-1.5 mb-2 relative z-10">
-                            <div class="bg-[#34D399] h-1.5 rounded-full" style="width: 99%"></div>
-                        </div>
-                        <div class="text-xs opacity-70 relative z-10">12 transactions pending review</div>
+                        <!-- Decorative Background Icon - Adjusted for mobile -->
+                        <i
+                            class="fa-solid fa-coins text-8xl sm:text-9xl text-[#F0F4FF] absolute -right-4 -bottom-6 sm:-bottom-4 transform group-hover:scale-110 transition-transform duration-500 opacity-50 sm:opacity-100 pointer-events-none"></i>
                     </div>
 
-                    <!-- Metric 4: Fraud Risk -->
-                    <div class="card border-l-4 border-l-[#34D399] relative overflow-hidden group">
-                        <div
-                            class="absolute top-0 right-0 p-4 opacity-[0.07] group-hover:opacity-[0.15] transition-opacity">
-                            <i class="fa-solid fa-user-shield text-6xl text-[#10B981]"></i>
+                    <!-- Secondary KPI: Burn Rate (1 col) -->
+                    <!-- Removed hover:bg-[#232055] to avoid fainting effect -->
+                    <div
+                        class="card bg-[#1E1B4B] text-white border-none shadow-xl shadow-indigo-900/20 hover:shadow-2xl hover:shadow-indigo-900/30">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="metric-label text-indigo-300">Monthly Burn</div>
+                            <i class="fa-solid fa-fire-flame-curved text-indigo-400"></i>
                         </div>
-                        <div class="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1">Fraud Risk</div>
-                        <div class="metric-value text-3xl font-bold text-[#1E1B4B] mb-2">Low</div>
-                        <div class="text-xs text-gray-500 relative z-10">
-                            <i class="fa-solid fa-shield-heart text-[#34D399] mr-1"></i> No critical threats detected
+                        <div class="text-3xl font-bold mb-1">$142k</div>
+                        <div class="text-xs text-indigo-300 mb-6">+2.1% vs target</div>
+
+                        <div class="mt-auto">
+                            <div class="flex justify-between text-[10px] font-bold text-indigo-300 mb-1 uppercase">
+                                <span>Budget Used</span>
+                                <span>78%</span>
+                            </div>
+                            <div class="w-full bg-indigo-900 rounded-full h-1">
+                                <div class="bg-[#8B5CF6] h-1 rounded-full" style="width: 78%"></div>
+                            </div>
                         </div>
                     </div>
 
-                </div>
-
-                <!-- 3. MAIN DASHBOARD CONTENT GRID -->
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-                    <!-- Left Column (Cash Flow) - Spans 2 cols -->
-                    <div class="card lg:col-span-2 flex flex-col min-h-[400px]">
+                    <!-- Main Chart (Spans 3 cols) -->
+                    <!-- Adjusted hover border to be subtle -->
+                    <div
+                        class="card md:col-span-3 min-h-[300px] md:min-h-[360px] flex flex-col hover:border-indigo-200">
                         <div class="flex justify-between items-center mb-6">
-                            <h3 class="serif text-xl text-[#1E1B4B]">Cash Flow & Forecast</h3>
-                            <div class="flex gap-2">
+                            <div class="flex items-center gap-3">
+                                <div
+                                    class="w-8 h-8 rounded-lg bg-indigo-50 text-[#312E81] flex items-center justify-center shrink-0">
+                                    <i class="fa-solid fa-chart-line"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-[#1E1B4B] text-sm md:text-base">Cash Flow</h3>
+                                    <p class="text-[10px] md:text-xs text-gray-500 hidden sm:block">Projected runway: 18
+                                        Months</p>
+                                </div>
+                            </div>
+                            <div class="flex bg-gray-50 p-1 rounded-lg border border-gray-100">
                                 <button id="btn-6m" class="chart-control-btn active"
                                     onclick="setChartPeriod('6M')">6M</button>
                                 <button id="btn-1y" class="chart-control-btn inactive"
@@ -676,453 +647,386 @@
                             </div>
                         </div>
 
-                        <!-- Interactive Chart Container -->
-                        <div id="chart-container"
-                            class="flex-1 relative border-l border-b border-gray-100 mt-4 mx-2 cursor-crosshair h-64 sm:h-auto">
-                            <!-- Y-Axis Grid Lines -->
-                            <div class="absolute top-0 w-full h-px bg-gray-100 border-t border-dashed border-gray-200">
-                            </div>
-                            <div
-                                class="absolute top-1/4 w-full h-px bg-gray-100 border-t border-dashed border-gray-200">
-                            </div>
-                            <div
-                                class="absolute top-2/4 w-full h-px bg-gray-100 border-t border-dashed border-gray-200">
-                            </div>
-                            <div
-                                class="absolute top-3/4 w-full h-px bg-gray-100 border-t border-dashed border-gray-200">
+                        <!-- Chart Viz -->
+                        <div id="chart-container" class="flex-1 relative cursor-crosshair w-full min-h-[180px]">
+                            <!-- Grid Lines -->
+                            <div class="absolute inset-0 flex flex-col justify-between pointer-events-none">
+                                <div class="border-t border-dashed border-gray-100 w-full h-px"></div>
+                                <div class="border-t border-dashed border-gray-100 w-full h-px"></div>
+                                <div class="border-t border-dashed border-gray-100 w-full h-px"></div>
+                                <div class="border-t border-dashed border-gray-100 w-full h-px"></div>
+                                <div class="border-t border-dashed border-gray-100 w-full h-px"></div>
                             </div>
 
-                            <!-- Abstract Line Chart (SVG) - Fixed with ViewBox -->
-                            <svg class="absolute inset-0 w-full h-full p-1 overflow-visible" viewBox="0 0 1200 400"
+                            <svg class="absolute inset-0 w-full h-full overflow-visible" viewBox="0 0 1200 300"
                                 preserveAspectRatio="none">
                                 <defs>
                                     <linearGradient id="gradientLine" x1="0" x2="0" y1="0" y2="1">
-                                        <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.15" />
-                                        <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0" />
+                                        <stop offset="0%" stop-color="#312E81" stop-opacity="0.1" />
+                                        <stop offset="100%" stop-color="#312E81" stop-opacity="0" />
                                     </linearGradient>
-                                    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-                                        <feGaussianBlur stdDeviation="3" result="coloredBlur" />
-                                        <feMerge>
-                                            <feMergeNode in="coloredBlur" />
-                                            <feMergeNode in="SourceGraphic" />
-                                        </feMerge>
-                                    </filter>
                                 </defs>
-
-                                <!-- Previous Period (Static for context) -->
-                                <path d="M0,350 Q200,320 400,330 T800,280 T1200,250" fill="none" stroke="#CBD5E1"
-                                    stroke-width="2" stroke-dasharray="4,4" opacity="0.5" />
-
-                                <!-- Main Area Fill -->
-                                <path id="area-path" d="M0,250 Q200,200 400,220 T800,150 T1200,100 L1200,400 L0,400 Z"
-                                    fill="url(#gradientLine)" />
-
-                                <!-- Main Line Stroke with Glow -->
-                                <path id="stroke-path" d="M0,250 Q200,200 400,220 T800,150 T1200,100" fill="none"
-                                    stroke="#8B5CF6" stroke-width="3" stroke-linecap="round" filter="url(#glow)" />
+                                <path id="area-path" d="" fill="url(#gradientLine)" />
+                                <path id="stroke-path" d="" fill="none" stroke="#312E81" stroke-width="3"
+                                    stroke-linecap="round" stroke-linejoin="round" />
                             </svg>
 
-                            <!-- Dynamic Tooltip Element -->
+                            <!-- Tooltip -->
                             <div id="chart-tooltip"
-                                class="absolute top-0 left-0 flex flex-col items-center opacity-0 z-20 pointer-events-none transform -translate-x-1/2 transition-opacity duration-200">
-                                <!-- Dot -->
+                                class="absolute top-0 left-0 pointer-events-none opacity-0 transition-opacity duration-200 transform -translate-x-1/2 flex flex-col items-center z-10">
                                 <div
-                                    class="w-3 h-3 bg-[#312E81] border-2 border-white rounded-full shadow-md z-10 mb-2">
+                                    class="bg-[#1E1B4B] text-white text-xs font-bold py-1 px-3 rounded shadow-xl mb-2 whitespace-nowrap">
+                                    <span id="tooltip-val"></span>
                                 </div>
-                                <!-- Box -->
-                                <div
-                                    class="bg-[#1E1B4B] text-white py-1.5 px-3 rounded shadow-lg flex flex-col items-center min-w-[80px]">
-                                    <span id="tooltip-value" class="text-xs font-bold font-mono">$0.00M</span>
-                                    <span id="tooltip-month"
-                                        class="text-[9px] text-gray-300 uppercase tracking-widest mt-0.5">MAY</span>
-                                </div>
-                                <!-- Line -->
-                                <div
-                                    class="w-px h-full bg-[#312E81] border-l border-dashed border-[#312E81] opacity-20 absolute top-3 -z-10 h-[200px]">
-                                </div>
+                                <div class="w-3 h-3 bg-white border-2 border-[#312E81] rounded-full shadow-sm"></div>
+                                <div class="w-px h-32 bg-indigo-200 border-l border-dashed border-indigo-300"></div>
                             </div>
                         </div>
 
-                        <!-- X-Axis Labels -->
+                        <!-- X Axis -->
                         <div id="chart-labels"
-                            class="flex justify-between text-[10px] text-gray-400 mt-4 px-2 uppercase font-bold tracking-wider relative">
-                            <!-- Labels injected via JS -->
+                            class="flex justify-between text-[9px] md:text-[10px] text-gray-400 mt-4 font-bold uppercase tracking-wider">
                         </div>
                     </div>
 
-                    <!-- Right Column (Alerts & Actions) -->
-                    <div class="flex flex-col gap-6">
-
-                        <!-- Compliance Widget -->
-                        <div class="card bg-gradient-to-br from-white to-red-50/50 border-red-100">
-                            <div class="flex items-center gap-3 mb-4">
-                                <div
-                                    class="w-8 h-8 rounded-full bg-red-100 text-red-500 flex items-center justify-center">
-                                    <i class="fa-solid fa-triangle-exclamation text-sm"></i>
-                                </div>
-                                <h3 class="font-bold text-[#1E1B4B] text-sm">Attention Needed (2)</h3>
-                            </div>
-
-                            <div class="space-y-3">
-                                <div
-                                    class="bg-white p-3 rounded-xl border border-red-100 shadow-sm flex items-start gap-3">
-                                    <div class="mt-1 w-2 h-2 rounded-full bg-red-500 flex-shrink-0"></div>
-                                    <div>
-                                        <div class="text-xs font-bold text-[#1E1B4B]">Unusual Vendor Location</div>
-                                        <div class="text-[10px] text-gray-500 mt-0.5">Transaction #9924 from Cyprus
-                                            exceeds threshold.</div>
-                                        <button class="text-[10px] font-bold text-red-500 mt-2 hover:underline">Review
-                                            Risk</button>
-                                    </div>
-                                </div>
-                                <div
-                                    class="bg-white p-3 rounded-xl border border-gray-100 shadow-sm flex items-start gap-3 opacity-75 hover:opacity-100 transition-opacity">
-                                    <div class="mt-1 w-2 h-2 rounded-full bg-orange-400 flex-shrink-0"></div>
-                                    <div>
-                                        <div class="text-xs font-bold text-[#1E1B4B]">Expiring Certificate</div>
-                                        <div class="text-[10px] text-gray-500 mt-0.5">SOC-2 Audit renewal window opens
-                                            in 14 days.</div>
-                                    </div>
-                                </div>
-                            </div>
+                    <!-- KPI: Reconciliation (1 col) -->
+                    <!-- Removed hover:bg-emerald-50/50, kept subtle border hover -->
+                    <div class="card border-l-4 border-l-[#10B981] hover:border-emerald-300">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="metric-label">Reconciliation</div>
+                            <i class="fa-solid fa-check-circle text-[#10B981]"></i>
                         </div>
+                        <div class="text-2xl font-bold text-[#1E1B4B] mb-1">99.9%</div>
+                        <div class="text-xs text-gray-500">12 items pending</div>
+                    </div>
 
-                        <!-- Quick Transfer / Pay -->
-                        <div class="card">
-                            <h3 class="font-bold text-[#1E1B4B] text-sm mb-4">Quick Actions</h3>
-                            <div class="grid grid-cols-2 gap-3">
-                                <button
-                                    class="flex flex-col items-center justify-center gap-2 p-3 rounded-xl border border-gray-100 hover:border-[#8B5CF6] hover:bg-[#F0F4FF] transition-all group">
-                                    <div
-                                        class="w-8 h-8 bg-gray-50 group-hover:bg-white rounded-full flex items-center justify-center text-[#312E81]">
-                                        <i class="fa-solid fa-paper-plane text-sm"></i>
-                                    </div>
-                                    <span class="text-[11px] font-bold text-gray-600 group-hover:text-[#312E81]">Send
-                                        Wire</span>
-                                </button>
-                                <button
-                                    class="flex flex-col items-center justify-center gap-2 p-3 rounded-xl border border-gray-100 hover:border-[#8B5CF6] hover:bg-[#F0F4FF] transition-all group">
-                                    <div
-                                        class="w-8 h-8 bg-gray-50 group-hover:bg-white rounded-full flex items-center justify-center text-[#312E81]">
-                                        <i class="fa-solid fa-receipt text-sm"></i>
-                                    </div>
-                                    <span
-                                        class="text-[11px] font-bold text-gray-600 group-hover:text-[#312E81]">Approve</span>
-                                </button>
-                            </div>
+                    <!-- KPI: Fraud Risk (1 col) -->
+                    <!-- Removed hover:bg-violet-50/50, kept subtle border hover -->
+                    <div class="card border-l-4 border-l-[#8B5CF6] hover:border-violet-300">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="metric-label">Fraud Risk</div>
+                            <i class="fa-solid fa-shield-halved text-[#8B5CF6]"></i>
                         </div>
-
-                    </div>
-                </div>
-
-                <!-- 4. RECENT TRANSACTIONS (Wide Table) -->
-                <div class="card mt-6">
-                    <div class="flex justify-between items-center mb-6">
-                        <h3 class="serif text-xl text-[#1E1B4B]">Live Transactions</h3>
-                        <button class="text-xs font-bold text-[#312E81] hover:underline">View All</button>
+                        <div class="text-2xl font-bold text-[#1E1B4B] mb-1">Low</div>
+                        <div class="text-xs text-gray-500">System secure</div>
                     </div>
 
-                    <div class="table-container">
-                        <table class="w-full text-left border-collapse min-w-[600px]">
-                            <thead>
-                                <tr
-                                    class="text-[10px] font-bold text-gray-400 uppercase tracking-widest border-b border-gray-100">
-                                    <th class="pb-3 pl-2">Entity</th>
-                                    <th class="pb-3">Date</th>
-                                    <th class="pb-3">Category</th>
-                                    <th class="pb-3">Status</th>
-                                    <th class="pb-3 text-right pr-2">Amount</th>
-                                </tr>
-                            </thead>
-                            <tbody class="text-sm">
-                                <!-- Row 1 -->
-                                <tr class="group hover:bg-gray-50 transition-colors">
-                                    <td class="py-4 pl-2">
-                                        <div class="flex items-center gap-3">
-                                            <div
-                                                class="w-8 h-8 rounded-lg bg-[#635BFF]/10 text-[#635BFF] flex items-center justify-center border border-[#635BFF]/20">
-                                                <i class="fa-brands fa-stripe"></i>
-                                            </div>
-                                            <span class="font-bold text-[#1E1B4B]">Stripe Payout</span>
-                                        </div>
-                                    </td>
-                                    <td class="py-4 text-gray-500 text-xs">Oct 24, 10:42 AM</td>
-                                    <td class="py-4"><span
-                                            class="bg-gray-100 text-gray-600 px-2 py-1 rounded text-[10px] font-bold uppercase">Income</span>
-                                    </td>
-                                    <td class="py-4"><span
-                                            class="flex items-center gap-1.5 text-[10px] font-bold text-[#10B981] bg-green-50 px-2 py-1 rounded-full w-fit"><i
-                                                class="fa-solid fa-check"></i> Cleared</span></td>
-                                    <td class="py-4 text-right pr-2 font-bold text-[#1E1B4B]">+$14,200.00</td>
-                                </tr>
-                                <!-- Row 2 -->
-                                <tr class="group hover:bg-gray-50 transition-colors">
-                                    <td class="py-4 pl-2">
-                                        <div class="flex items-center gap-3">
-                                            <div
-                                                class="w-8 h-8 rounded-lg bg-[#FF9900]/10 text-[#FF9900] flex items-center justify-center border border-[#FF9900]/20">
-                                                <i class="fa-brands fa-aws"></i>
-                                            </div>
-                                            <span class="font-bold text-[#1E1B4B]">AWS Cloud Svcs</span>
-                                        </div>
-                                    </td>
-                                    <td class="py-4 text-gray-500 text-xs">Oct 24, 09:15 AM</td>
-                                    <td class="py-4"><span
-                                            class="bg-gray-100 text-gray-600 px-2 py-1 rounded text-[10px] font-bold uppercase">Infrastructure</span>
-                                    </td>
-                                    <td class="py-4"><span
-                                            class="flex items-center gap-1.5 text-[10px] font-bold text-gray-500 bg-gray-100 px-2 py-1 rounded-full w-fit">Processing</span>
-                                    </td>
-                                    <td class="py-4 text-right pr-2 font-bold text-[#1E1B4B]">-$2,400.00</td>
-                                </tr>
-                                <!-- Row 3 -->
-                                <tr class="group hover:bg-gray-50 transition-colors">
-                                    <td class="py-4 pl-2">
-                                        <div class="flex items-center gap-3">
-                                            <div
-                                                class="w-8 h-8 rounded-lg bg-[#312E81]/10 text-[#312E81] flex items-center justify-center border border-[#312E81]/20">
-                                                <i class="fa-solid fa-credit-card"></i>
-                                            </div>
-                                            <span class="font-bold text-[#1E1B4B]">Brex Settlement</span>
-                                        </div>
-                                    </td>
-                                    <td class="py-4 text-gray-500 text-xs">Oct 23, 05:00 PM</td>
-                                    <td class="py-4"><span
-                                            class="bg-gray-100 text-gray-600 px-2 py-1 rounded text-[10px] font-bold uppercase">Liability</span>
-                                    </td>
-                                    <td class="py-4"><span
-                                            class="flex items-center gap-1.5 text-[10px] font-bold text-[#10B981] bg-green-50 px-2 py-1 rounded-full w-fit"><i
-                                                class="fa-solid fa-check"></i> Cleared</span></td>
-                                    <td class="py-4 text-right pr-2 font-bold text-[#1E1B4B]">-$3,240.00</td>
-                                </tr>
-                            </tbody>
-                        </table>
+                    <!-- KPI: Compliance Widget (1 col) -->
+                    <!-- Removed hover:bg-red-50/50, kept subtle border hover -->
+                    <div class="card border-l-4 border-l-[#EF4444] hover:border-red-300">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="metric-label text-red-800">Compliance</div>
+                            <i class="fa-solid fa-triangle-exclamation text-[#EF4444] animate-pulse"></i>
+                        </div>
+                        <div class="text-2xl font-bold text-[#1E1B4B] mb-1">2 Alerts</div>
+                        <a href="#" class="text-xs font-bold text-red-500 hover:underline">Review Now &rarr;</a>
                     </div>
-                </div>
 
-                <!-- Footer -->
-                <div class="mt-8 text-center text-xs text-gray-400 pb-4">
-                    Ledgerly OS v2.4.1 • Encrypted & SOC-2 Compliant
                 </div>
-
             </div>
         </main>
+
+        <!-- 3. RIGHT PANEL (Feed & Actions) -->
+        <aside class="right-panel">
+            <div class="p-4 md:p-6">
+
+                <!-- Quick Actions Grid -->
+                <div class="mb-8">
+                    <div class="metric-label mb-4">Quick Actions</div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button class="action-btn group">
+                            <div
+                                class="w-10 h-10 rounded-full bg-indigo-50 text-[#312E81] flex items-center justify-center group-hover:bg-[#312E81] group-hover:text-white transition-colors">
+                                <i class="fa-solid fa-paper-plane"></i>
+                            </div>
+                            <span class="text-xs font-bold text-gray-700">Send Wire</span>
+                        </button>
+                        <button class="action-btn group">
+                            <div
+                                class="w-10 h-10 rounded-full bg-indigo-50 text-[#312E81] flex items-center justify-center group-hover:bg-[#312E81] group-hover:text-white transition-colors">
+                                <i class="fa-solid fa-file-invoice"></i>
+                            </div>
+                            <span class="text-xs font-bold text-gray-700">New Invoice</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Live Feed -->
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="metric-label">Live Feed</div>
+                        <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+
+                        <!-- Feed Item 1 -->
+                        <div class="transaction-item group">
+                            <div class="flex justify-between items-start mb-1">
+                                <div class="flex items-center gap-3">
+                                    <div
+                                        class="w-8 h-8 rounded bg-[#635BFF]/10 text-[#635BFF] flex items-center justify-center text-xs shrink-0">
+                                        <i class="fa-brands fa-stripe"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-sm font-bold text-[#1E1B4B]">Stripe Payout</div>
+                                        <div class="text-[10px] text-gray-400"><span class="txn-time"
+                                                data-offset="0">10:42 AM</span> • Income</div>
+                                    </div>
+                                </div>
+                                <div class="text-sm font-bold text-green-600">+$14.2k</div>
+                            </div>
+                        </div>
+
+                        <!-- Feed Item 2 -->
+                        <div class="transaction-item group">
+                            <div class="flex justify-between items-start mb-1">
+                                <div class="flex items-center gap-3">
+                                    <div
+                                        class="w-8 h-8 rounded bg-[#FF9900]/10 text-[#FF9900] flex items-center justify-center text-xs shrink-0">
+                                        <i class="fa-brands fa-aws"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-sm font-bold text-[#1E1B4B]">AWS Cloud</div>
+                                        <div class="text-[10px] text-gray-400"><span class="txn-time"
+                                                data-offset="0">09:15 AM</span> • Infra</div>
+                                    </div>
+                                </div>
+                                <div class="text-sm font-bold text-[#1E1B4B]">-$2,400</div>
+                            </div>
+                            <div class="mt-2 flex gap-2">
+                                <span
+                                    class="px-2 py-0.5 bg-gray-100 text-gray-500 rounded text-[9px] font-bold">Processing</span>
+                            </div>
+                        </div>
+
+                        <!-- Feed Item 3 -->
+                        <div class="transaction-item group">
+                            <div class="flex justify-between items-start mb-1">
+                                <div class="flex items-center gap-3">
+                                    <div
+                                        class="w-8 h-8 rounded bg-[#312E81]/10 text-[#312E81] flex items-center justify-center text-xs shrink-0">
+                                        <i class="fa-solid fa-credit-card"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-sm font-bold text-[#1E1B4B]">Brex Card</div>
+                                        <div class="text-[10px] text-gray-400"><span class="txn-time"
+                                                data-offset="1">Yesterday</span> • Liability</div>
+                                    </div>
+                                </div>
+                                <div class="text-sm font-bold text-[#1E1B4B]">-$3,240</div>
+                            </div>
+                        </div>
+
+                        <!-- Feed Item 4 -->
+                        <div class="transaction-item group">
+                            <div class="flex justify-between items-start mb-1">
+                                <div class="flex items-center gap-3">
+                                    <div
+                                        class="w-8 h-8 rounded bg-green-100 text-green-600 flex items-center justify-center text-xs shrink-0">
+                                        <i class="fa-solid fa-building-columns"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-sm font-bold text-[#1E1B4B]">SVB Transfer</div>
+                                        <div class="text-[10px] text-gray-400"><span class="txn-time" data-offset="2">2
+                                                days ago</span> • Internal</div>
+                                    </div>
+                                </div>
+                                <div class="text-sm font-bold text-[#1E1B4B]">-$50.0k</div>
+                            </div>
+                        </div>
+
+                    </div>
+                    <button class="w-full mt-4 text-xs font-bold text-gray-500 hover:text-[#312E81] py-2">View All
+                        Transactions</button>
+                </div>
+            </div>
+        </aside>
+
     </div>
 
     <script>
-        // 0. Live Date Logic
+        // 0. Loading Screen Logic with Curtain Effect
+        document.addEventListener('DOMContentLoaded', () => {
+            const loader = document.getElementById('app-loader');
+            const shell = document.getElementById('app-shell');
+            const video = document.getElementById('loader-video');
+
+            if (loader && video) {
+                // Attempt autoplay
+                const playPromise = video.play();
+
+                if (playPromise !== undefined) {
+                    playPromise.catch(error => {
+                        console.log('Autoplay prevented, dismissing loader early.');
+                        revealDashboard();
+                    });
+                }
+
+                // Standard dismissal on end
+                video.addEventListener('ended', revealDashboard);
+
+                // Fallback safety
+                setTimeout(revealDashboard, 4000);
+            }
+
+            function revealDashboard() {
+                if (!loader) return;
+
+                // Trigger the "Curtain Lift"
+                loader.classList.add('exit-view');
+
+                // Trigger the "Depth Scale" Entrance
+                shell.classList.add('active');
+
+                // Remove loader from DOM after animation completes
+                setTimeout(() => {
+                    if (loader.parentNode) loader.parentNode.removeChild(loader);
+                }, 900);
+            }
+        });
+
+        // 1. Live Date Logic
         function updateDate() {
+            // Header Date
             const dateElement = document.getElementById('current-date');
-            const options = { year: 'numeric', month: 'short', day: 'numeric' };
-            dateElement.textContent = new Date().toLocaleDateString('en-US', options);
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            dateElement.textContent = now.toLocaleDateString('en-US', options);
+
+            // Transaction Relative Dates
+            const txnTimes = document.querySelectorAll('.txn-time');
+            txnTimes.forEach(el => {
+                const offset = parseInt(el.getAttribute('data-offset'));
+                if (offset === 0) {
+                    // For today, keep the time if it exists, or set "Today"
+                    if (!el.textContent.includes('AM') && !el.textContent.includes('PM')) {
+                        el.textContent = 'Today';
+                    }
+                } else if (offset === 1) {
+                    el.textContent = 'Yesterday';
+                } else {
+                    const pastDate = new Date();
+                    pastDate.setDate(now.getDate() - offset);
+                    // Format: "Oct 22"
+                    const month = pastDate.toLocaleString('en-US', { month: 'short' });
+                    const day = pastDate.getDate();
+                    el.textContent = `${month} ${day}`;
+                }
+            });
         }
         updateDate();
 
-        // 1. Sidebar Toggle Logic (Responsive)
+        // 2. Sidebar Toggle Logic
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
-            const overlay = document.getElementById('sidebar-overlay');
-
-            if (window.innerWidth <= 768) {
-                // Mobile logic
-                sidebar.classList.toggle('mobile-open');
-                overlay.classList.toggle('active');
-            } else {
-                // Desktop logic
-                sidebar.classList.toggle('collapsed');
-            }
+            sidebar.classList.toggle('collapsed');
         }
 
-        // 2. Chart Logic & Data Switching
-
-        // Defined Chart Data Sets
-        // pct: X position % (0-100)
-        // val: The dollar value
-        // top: The Y position % relative to chart height (0 is top, 100 is bottom)
+        // 3. Chart Logic
         const chartData = {
             '6M': {
-                points: [
-                    { pct: 0, month: 'MAY', val: 2.15, top: 71 },
-                    { pct: 16.6, month: 'JUN', val: 2.45, top: 65 },
-                    { pct: 33.3, month: 'JUL', val: 2.60, top: 62 },
-                    { pct: 50, month: 'AUG', val: 3.10, top: 50 },
-                    { pct: 66.6, month: 'SEP', val: 3.45, top: 42 },
-                    { pct: 83.3, month: 'OCT', val: 3.82, top: 28 },
-                    { pct: 100, month: 'NOV', val: 4.20, top: 15 }
-                ],
-                labels: ['May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'],
-                // ViewBox 0 0 1200 400. M0,250 ...
-                areaPath: 'M0,250 Q200,200 400,220 T800,150 T1200,100 L1200,400 L0,400 Z',
-                strokePath: 'M0,250 Q200,200 400,220 T800,150 T1200,100'
+                points: [2.15, 2.45, 2.60, 3.10, 3.45, 3.82, 4.20],
+                labels: ['May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov']
             },
             '1Y': {
-                points: [
-                    { pct: 0, month: 'JAN', val: 1.80, top: 80 },
-                    { pct: 16.6, month: 'MAR', val: 2.10, top: 72 },
-                    { pct: 33.3, month: 'MAY', val: 2.15, top: 71 },
-                    { pct: 50, month: 'JUL', val: 2.60, top: 62 },
-                    { pct: 66.6, month: 'SEP', val: 3.45, top: 42 },
-                    { pct: 83.3, month: 'NOV', val: 4.20, top: 15 },
-                    { pct: 100, month: 'JAN', val: 4.80, top: 5 }
-                ],
-                labels: ['Jan', 'Mar', 'May', 'Jul', 'Sep', 'Nov', 'Jan'],
-                // A steeper, longer term growth curve
-                areaPath: 'M0,320 Q200,300 400,280 T800,180 T1200,20 L1200,400 L0,400 Z',
-                strokePath: 'M0,320 Q200,300 400,280 T800,180 T1200,20'
+                points: [1.80, 2.10, 2.15, 2.60, 3.45, 4.20, 4.80],
+                labels: ['Jan', 'Mar', 'May', 'Jul', 'Sep', 'Nov', 'Jan']
             }
         };
 
         let currentPeriod = '6M';
 
-        function renderLabels() {
-            const container = document.getElementById('chart-labels');
-            const labels = chartData[currentPeriod].labels;
-            container.innerHTML = '';
-            labels.forEach((lbl, index) => {
-                const span = document.createElement('span');
-                span.textContent = lbl;
-                // Distribute labels evenly
-                if (index === labels.length - 1) span.classList.add('text-gray-300'); // Forecast style
-
-                // Simple positioning logic for 7 labels
-                const leftPos = (index / (labels.length - 1)) * 100;
-                span.style.position = 'absolute';
-                if (index === 0) span.style.left = '0%';
-                else if (index === labels.length - 1) span.style.right = '0%';
-                else span.style.left = `${leftPos}%`;
-
-                if (index !== 0 && index !== labels.length - 1) span.style.transform = 'translateX(-50%)';
-
-                container.appendChild(span);
-            });
-        }
-
         function setChartPeriod(period) {
             currentPeriod = period;
-            const btn6m = document.getElementById('btn-6m');
-            const btn1y = document.getElementById('btn-1y');
 
-            // Toggle Buttons
-            if (period === '6M') {
-                btn6m.classList.add('active');
-                btn6m.classList.remove('inactive');
-                btn1y.classList.add('inactive');
-                btn1y.classList.remove('active');
-            } else {
-                btn1y.classList.add('active');
-                btn1y.classList.remove('inactive');
-                btn6m.classList.add('inactive');
-                btn6m.classList.remove('active');
-            }
+            // Button States
+            document.querySelectorAll('.chart-control-btn').forEach(btn => {
+                btn.classList.remove('active');
+                btn.classList.add('inactive');
+            });
+            document.getElementById(`btn-${period.toLowerCase()}`).classList.add('active');
+            document.getElementById(`btn-${period.toLowerCase()}`).classList.remove('inactive');
 
-            // Update SVG Paths
-            document.getElementById('area-path').setAttribute('d', chartData[period].areaPath);
-            document.getElementById('stroke-path').setAttribute('d', chartData[period].strokePath);
-
-            // Update Labels
-            renderLabels();
+            drawChart();
         }
 
-        // Initialize Chart
-        document.addEventListener('DOMContentLoaded', () => {
-            renderLabels(); // Initial render
+        function drawChart() {
+            const data = chartData[currentPeriod];
+            const svg = document.querySelector('#chart-container svg');
+            const width = 1200;
+            const height = 300;
+            const padding = 20;
 
-            const container = document.getElementById('chart-container');
-            const tooltip = document.getElementById('chart-tooltip');
-            const tooltipValue = document.getElementById('tooltip-value');
-            const tooltipMonth = document.getElementById('tooltip-month');
+            // Calculate scales
+            const maxVal = Math.max(...data.points) * 1.1; // 10% headroom
+            const minVal = Math.min(...data.points) * 0.9;
 
-            // Linear Interpolation Helper
-            function lerp(start, end, t) {
-                return start * (1 - t) + end * t;
+            const getX = (i) => (i / (data.points.length - 1)) * width;
+            const getY = (val) => height - ((val - minVal) / (maxVal - minVal)) * height;
+
+            // Build Path
+            let d = `M${getX(0)},${getY(data.points[0])}`;
+            for (let i = 1; i < data.points.length; i++) {
+                // Bezier curve for smooth look
+                const x = getX(i);
+                const y = getY(data.points[i]);
+                const prevX = getX(i - 1);
+                const prevY = getY(data.points[i - 1]);
+                const cX1 = prevX + (x - prevX) / 2;
+                const cX2 = x - (x - prevX) / 2;
+                d += ` C${cX1},${prevY} ${cX2},${y} ${x},${y}`;
             }
 
-            // Mouse Move Handler
-            container.addEventListener('mousemove', (e) => {
-                const rect = container.getBoundingClientRect();
-                const x = e.clientX - rect.left;
-                const width = rect.width;
-                const dataPoints = chartData[currentPeriod].points;
+            // Set Paths
+            document.getElementById('stroke-path').setAttribute('d', d);
+            document.getElementById('area-path').setAttribute('d', d + ` L${width},${height} L0,${height} Z`);
 
-                // 1. Get exact percentage X
-                let xPct = (x / width) * 100;
-                if (xPct < 0) xPct = 0;
-                if (xPct > 100) xPct = 100;
-
-                // 2. Find which two points we are between
-                let p1, p2;
-                for (let i = 0; i < dataPoints.length - 1; i++) {
-                    if (xPct >= dataPoints[i].pct && xPct <= dataPoints[i + 1].pct) {
-                        p1 = dataPoints[i];
-                        p2 = dataPoints[i + 1];
-                        break;
-                    }
-                }
-
-                // Edge case: end of chart
-                if (!p1) { p1 = dataPoints[dataPoints.length - 2]; p2 = dataPoints[dataPoints.length - 1]; }
-
-                // 3. Calculate Ratio (0 to 1) between p1 and p2
-                const range = p2.pct - p1.pct;
-                const dist = xPct - p1.pct;
-                const t = dist / range;
-
-                // 4. Interpolate Y (top) and Value
-                const currentTop = lerp(p1.top, p2.top, t);
-                const currentVal = lerp(p1.val, p2.val, t);
-
-                // 5. Update UI
-                tooltip.style.left = `${xPct}%`;
-                tooltip.style.top = `${currentTop}%`;
-                tooltipValue.textContent = `$${currentVal.toFixed(2)}M`;
-
-                // Update Month Text based on closest point
-                const closest = (t < 0.5) ? p1 : p2;
-                tooltipMonth.textContent = closest.month;
-
-                // Show Tooltip
-                tooltip.style.opacity = '1';
+            // Render Labels
+            const labelsContainer = document.getElementById('chart-labels');
+            labelsContainer.innerHTML = '';
+            data.labels.forEach((label, i) => {
+                const div = document.createElement('div');
+                div.textContent = label;
+                // Align first left, last right, others center (approx via flex justify-between)
+                labelsContainer.appendChild(div);
             });
+        }
 
-            // Hide on leave
-            container.addEventListener('mouseleave', () => {
-                tooltip.style.opacity = '0';
-            });
+        // Chart Interaction
+        const container = document.getElementById('chart-container');
+        const tooltip = document.getElementById('chart-tooltip');
+        const tooltipVal = document.getElementById('tooltip-val');
 
-            // 4. Transition Logic (Updated for Slide/Reveal)
-            const brandVideo = document.getElementById('brand-video');
-            const loaderScreen = document.getElementById('loader-screen');
-            const appShell = document.getElementById('app-shell');
+        container.addEventListener('mousemove', (e) => {
+            const rect = container.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const width = rect.width;
+            const data = chartData[currentPeriod];
 
-            // Function to execute transition
-            const startApp = () => {
-                // 1. Trigger Slide Out (Curtain Effect)
-                loaderScreen.classList.add('slide-out');
+            // Find closest point index
+            const pct = x / width;
+            const index = Math.min(data.points.length - 1, Math.max(0, Math.round(pct * (data.points.length - 1))));
 
-                // 2. Trigger App Entry (Scale & Blur Reveal)
-                // Small timeout for visual overlap
-                setTimeout(() => {
-                    appShell.classList.add('loaded');
-                }, 100);
+            const val = data.points[index];
+            const label = data.labels[index];
 
-                // Cleanup from DOM
-                setTimeout(() => {
-                    loaderScreen.style.display = 'none';
-                }, 1200);
-            };
+            // Position Tooltip
+            const labelX = (index / (data.points.length - 1)) * 100;
 
-            // Force transition after exactly 3 seconds
-            setTimeout(startApp, 3000);
-
-            // Fallback incase video fails or autoplay block
-            brandVideo.addEventListener('error', () => {
-                loaderScreen.style.display = 'none';
-                appShell.classList.add('loaded');
-            });
-
+            tooltip.style.left = `${labelX}%`;
+            tooltipVal.textContent = `$${val.toFixed(2)}M • ${label}`;
+            tooltip.style.opacity = '1';
         });
-    </script>
 
+        container.addEventListener('mouseleave', () => {
+            tooltip.style.opacity = '0';
+        });
+
+        // Init
+        drawChart();
+
+    </script>
 </body>
 
 </html>
